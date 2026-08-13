@@ -1,0 +1,303 @@
+================================================================================
+                                HOTPOGAMER CODEX
+       The Definitive Master Guide, Specification, and Architecture Manual
+================================================================================
+Document Title:   HotPogamer Master Architecture, Rules & Specification Manual
+App Version:      2.0.0
+Author:           Antigravity AI / Google DeepMind Engineering Team
+Target Folder:    C:\Users\BrianDixon\Documents\HotPogamer_Codex.txt
+Generated Date:   August 13, 2026
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+ 1. Executive Summary & Core Product Philosophy
+ 2. High-Level Architecture & Technical Stack
+ 3. Comprehensive Feature Specifications (How Everything Works)
+    3.1. Secret Randomized Control Engine
+    3.2. Radial Orbit Camera Arena (2 to 32 Players)
+    3.3. Glowing Red & Green Camera Frames & Visual State Machine
+    3.4. Low-Latency WebRTC P2P Data & Stream Engine
+    3.5. Gamepad API, Keyboard Mapping & Haptic Vibration Engine
+    3.6. Live Modifiers & Curse Engine (Inverted, Tag Team, Mystery, Blitz)
+    3.7. Twitch & YouTube Crowd Chaos Chat Engine
+    3.8. Built-in 60fps Party Game Suite (Cyber Tanks, Neon Racer)
+    3.9. Host Desktop Screen Share Mode
+   3.10. OBS Studio / Streamlabs Transparent Overlay View (?mode=overlay)
+   3.11. Session Awards & Leaderboard Engine
+   3.12. Desktop ViGEmBus Virtual Gamepad Bridge
+ 4. Strict Operational Rules: What the Application MUST AVOID
+ 5. Complete Feature Improvement Roadmap & Enhancement Suggestions
+ 6. Operational Manual & Streamer Setup Guide
+
+
+================================================================================
+1. EXECUTIVE SUMMARY & CORE PRODUCT PHILOSOPHY
+================================================================================
+HotPogamer is a ultra-low-latency, browser-native "Pass-the-Controller" party 
+application and streamer overlay designed for 2 to 32 remote friends and internet 
+content creators.
+
+The core hook of HotPogamer:
+A game is hosted on one computer (either using HotPogamer's built-in 60fps arcade 
+games or streaming an external PC/emulator game via screen capture). Remote 
+connected players are randomly assigned full controller input over the game for 
+unpredictable, secret durations lasting between 5 and 60 seconds. 
+
+The moment a player gains control:
+ 1. Their webcam feed instantly turns ON in high definition.
+ 2. Their camera card outline transitions from a pulsing idle RED glow to a vibrant 
+    glowing electric GREEN outline.
+ 3. Their physical game controller (Xbox, PlayStation, Switch Pro, USB, or Keyboard) 
+    drives the game with sub-20ms network latency.
+ 4. No one knows when control will pass next—creating hilarious tension, panic, 
+    and peak engagement for stream audiences and friend groups.
+
+CORE PHILOSOPHIES:
+ - Zero Friction: Anyone can join in 5 seconds via a simple 6-character room code.
+ - Maximum Tension: Secret randomized timers keep players on the edge of their seats.
+ - Visual Excellence: High-contrast stadium lighting, neon glassmorphism cards, and 
+   glowing red/green states built for live streaming.
+ - 100% Host Control: Every rule, curse, modifier, and timer range can be toggled 
+   on-the-fly mid-game by the Host.
+
+
+================================================================================
+2. HIGH-LEVEL ARCHITECTURE & TECHNICAL STACK
+================================================================================
+HotPogamer is engineered using modern, high-performance web APIs to eliminate 
+server-side input processing bottlenecks.
+
+TECHNOLOGY STACK SUMMARY:
+ - UI & Logic: React 18, Vite 8, TypeScript (verbatim module syntax type-safe).
+ - Styling & Animation: TailwindCSS v4, custom HSL CSS design tokens, keyframe neon 
+   glow animations, glassmorphic backdrop filters.
+ - Real-Time Networking: WebRTC (PeerJS engine) utilizing UDP-style DataChannels 
+   (unreliable/unordered binary transport for ultra-low latency inputs under 20ms) 
+   and WebRTC MediaStreams (screen sharing & multi-party webcam feeds).
+ - Gamepad & Input Engine: HTML5 Gamepad API (navigator.getGamepads) polling at 
+   60-120Hz with custom 0.12 deadzone filtering + Keyboard/Mouse WASD mapping fallback.
+ - Audio Engine: Web Audio API Synthesizer (custom oscillators & noise nodes for 
+   retro arcade turn chimes, countdown tension ticks, and curse alerts).
+ - Party Game Suite: HTML5 60fps 2D Canvas rendering engine with custom physics, 
+   bullet bouncing, collision detection, and particle systems.
+ - Stream Overlay: URL route parameter parser (`?mode=overlay`) rendering transparent 
+   backgrounds for OBS Studio / Streamlabs Browser Source integration.
+ - Audience Connector: Raw WebSockets client parsing Twitch IRC chat streams 
+   without requiring API authentication tokens.
+
+
+================================================================================
+3. COMPREHENSIVE FEATURE SPECIFICATIONS (HOW EVERYTHING WORKS)
+================================================================================
+
+3.1. SECRET RANDOMIZED CONTROL ENGINE
+-------------------------------------
+The Host machine runs an authoritative state loop that governs player control:
+ - Default Anarchy Mode: Random turn duration T selected from a uniform distribution:
+   T = random(MinDuration, MaxDuration) where default Min = 5s, Max = 60s.
+ - Secret Timer Mode: Hides exact remaining seconds from active player HUD and 
+   displays "SECRET DURATION (5s - 60s)". Only a dynamic progress bar or secret indicator 
+   is rendered, preventing players from anticipating the handoff.
+ - Chaos Micro-Turns: Has a 20% wildcard chance per turn to trigger a 2 to 4-second 
+   panic turn accompanied by an audio flash alert.
+ - Duplicate Protection: Prevents consecutive repeat turns for the same player when 
+   lobby size > 1.
+
+3.2. RADIAL ORBIT CAMERA ARENA (2 TO 32 PLAYERS)
+------------------------------------------------
+HotPogamer positions player camera frames in an adaptive ellipse orbiting around 
+the central game screen:
+ - Polar Coordinate Geometry: Calculates exact positions using:
+     x = 50% + RadiusX * cos(angle)
+     y = 50% + RadiusY * sin(angle)
+   where angle = (2 * PI * index / TotalPlayers) - (PI / 2).
+ - Adaptive Card Sizing:
+     2–8 Players: Large Camera Cards (176px x 144px).
+     9–16 Players: Medium Camera Cards (144px x 112px).
+     17–32 Players: Compact Camera Badges (112px x 96px).
+
+3.3. GLOWING RED & GREEN CAMERA FRAMES
+--------------------------------------
+Every player camera card features state-driven neon glow animations:
+ - IDLE / WAITING STATE:
+     * Border: Pulsing Glowing RED (`box-shadow: 0 0 15px rgba(239, 68, 68, 0.65), inset 0 0 10px rgba(239, 68, 68, 0.3)`).
+     * Camera: Video stream paused/muted; displays player avatar circle & tag.
+ - ACTIVE CONTROLLER STATE:
+     * Border: Vibrant Electric GREEN (`box-shadow: 0 0 30px rgba(52, 211, 153, 0.85), inset 0 0 15px rgba(52, 211, 153, 0.5)`).
+     * Camera: High-definition webcam video stream turns ON immediately.
+     * Badge: Bouncing "CONTROLLING" crown badge, active controller indicator, and 
+       gamepad haptic vibration alert.
+
+3.4. LOW-LATENCY WEBRTC P2P DATA & STREAM ENGINE
+------------------------------------------------
+- Data Channels: Set to `reliable: false` (UDP mode) for input packets. Input state 
+  is serialized as lightweight 16-button boolean arrays + 4 analog axis floats 
+  transmitted up to 120 times per second.
+- Host Input Filter: Host machine ignores incoming DataChannel input packets from 
+  all connected peers EXCEPT the active player ID (and Co-pilot ID during Tag Team mode).
+
+3.5. GAMEPAD API & KEYBOARD MAPPING
+-----------------------------------
+- Automatic Controller Identification: Detects Xbox 360/One/Series, PlayStation 
+  DualShock 4 / DualSense, Nintendo Switch Pro, and Generic USB controllers.
+- Keyboard Fallback:
+    Left Stick (Movement): WASD or Arrow Keys
+    Button 0 (A / Jump / Fire): Spacebar
+    Button 1 (B / Action): J Key
+    Button 2 (X / Secondary): K Key
+    Button 3 (Y / Special): L Key
+    Button 4 (LB): Left Shift
+    Button 5 (RB): E Key
+    Button 9 (Start): Enter Key
+- Gamepad Visualizer HUD: Live diagnostic widget on the lower right screen displaying 
+  analog stick movement, button presses, and deadzone readings.
+
+3.6. LIVE MODIFIERS & CURSE ENGINE
+----------------------------------
+Host can toggle live curses on/off via the settings panel or HUD quick-buttons:
+ 1. 🙃 Inverted Controls: Multiplies analog stick axes (LX, LY) by -1 and swaps 
+    WASD key mappings (W <-> S, A <-> D).
+ 2. 🤝 Tag Team (Dual Control): Assigns TWO players to control ONE vehicle/character 
+    simultaneously! Player A controls steering/movement; Player B controls action buttons.
+ 3. ❓ Mystery Driver: Blurs the active player's webcam feed and masks their name 
+    as "Mystery Driver" until the turn expires.
+ 4. 🔥 Hot Potato Blitz: Forces super-fast 2 to 3-second micro-passes.
+
+3.7. TWITCH & YOUTUBE CROWD CHAOS CHAT ENGINE
+---------------------------------------------
+- Connects directly to Twitch IRC WebSockets (`wss://irc-ws.chat.twitch.tv:443`).
+- Listens for chat commands:
+    !curse or !invert -> Forces an Inverted Controls turn.
+    !steal or !pass  -> Immediately skips current player turn.
+- Includes a Built-in Simulation Panel for testing commands in-app without a stream.
+
+3.8. BUILT-IN 60FPS PARTY GAME SUITE
+------------------------------------
+ 1. Cyber Tank Arena: Neon 2D arena game where players steer tanks, shoot bouncing 
+    bullets off neon walls, destroy drone targets, and score points.
+ 2. Neon Racer: High-speed highway racing game where active drivers steer past 
+    traffic obstacles, use turbo boost, and race for distance.
+
+3.9. HOST DESKTOP SCREEN SHARE MODE
+-----------------------------------
+Host can click "Screen Share Mode" to capture any PC window, Steam title, emulator, 
+or monitor with system audio via `getDisplayMedia`, streaming it live to all 32 remote 
+players over WebRTC.
+
+3.10. OBS / STREAMLABS TRANSPARENT OVERLAY VIEW (?mode=overlay)
+--------------------------------------------------------------
+Accessing `http://localhost:5173/?mode=overlay` renders the application with a 
+100% transparent background. Streamers can paste this URL into OBS Studio as a 
+Browser Source overlay on top of their captured game scene!
+
+3.11. SESSION AWARDS & LEADERBOARD ENGINE
+-----------------------------------------
+Tracks session statistics:
+ - Total Control Time (seconds in control)
+ - Turn Count (total turns completed)
+ Displays a post-game trophy modal with confetti fireworks (`canvas-confetti`) 
+ awarding "Time Champion" and "Chaos MVP".
+
+3.12. DESKTOP VIGEMBUS VIRTUAL GAMEPAD BRIDGE
+---------------------------------------------
+For routing remote player inputs into external PC games (Steam titles, emulators), 
+HotPogamer provides a lightweight 5-line Node.js script using `vigemclient`. It 
+translates WebRTC inputs into native OS Xbox 360 virtual controller drivers on Windows.
+
+
+================================================================================
+4. STRICT OPERATIONAL RULES: WHAT THE APPLICATION MUST AVOID
+================================================================================
+To maintain maximum stability, low latency, and fun, HotPogamer MUST NEVER:
+
+ ❌ 1. NEVER USE HEAVY CENTRAL RELAY SERVERS FOR INPUTS
+    Input data MUST flow directly over WebRTC P2P DataChannels. Routing inputs through 
+    cloud servers adds 50-150ms of input lag, making games unplayable.
+
+ ❌ 2. NEVER ALLOW INACTIVE PLAYERS TO INPUT DATA INTO THE GAME
+    Host machine MUST strictly drop input packets from non-active peer IDs. Allowing 
+    unfiltered inputs enables remote griefing (e.g. idle players pressing Start or 
+    disrupting active turns).
+
+ ❌ 3. NEVER OVERWHELM HOST NETWORK BANDWIDTH WITH 32 HD WEBCAMS
+    Do NOT stream 32 uncompressed 1080p webcam video feeds simultaneously. Inactive 
+    cameras MUST remain in low-resolution thumbnail or avatar preview mode, ramping up 
+    to high definition ONLY when that player gains active control.
+
+ ❌ 4. NEVER USE DECORATIVE CLUTTER OR HIDDEN NAVIGATION
+    The UI MUST remain clean, high-contrast, and intuitive. Non-tech savvy users 
+    must be able to join in 1 click without navigating complex menus.
+
+ ❌ 5. NEVER HIDE HOST CONTROLS DURING GAMEPLAY
+    Host must ALWAYS have quick-action buttons on the top HUD to skip turns, extend 
+    timers, toggle curses, or pause the game instantly.
+
+ ❌ 6. NEVER BLOCK MAIN UI THREAD WITH SYNCHRONOUS WAIT LOOPS
+    All canvas animations, gamepad polling, and WebRTC events must use requestAnimationFrame 
+    and non-blocking asynchronous event loops.
+
+
+================================================================================
+5. COMPLETE FEATURE IMPROVEMENT ROADMAP & ENHANCEMENT SUGGESTIONS
+================================================================================
+
+HIGH-VALUE SUGGESTIONS FOR FUTURE EXPANSION:
+
+ 🚀 1. NATIVE ELECTRON / TAURI DESKTOP WRAPPER (1-CLICK OS DRIVER)
+    Build a standalone Desktop App wrapper using Tauri or Electron. Bundling the 
+    ViGEmBus virtual controller driver directly inside the app executable will allow 
+    hosts to inject remote controller inputs into Steam titles with 0 script setup!
+
+ 🚀 2. MOBILE TOUCH GAMEPAD COMPANION (PWA)
+    Build an automatic mobile-friendly touch gamepad layout for remote players joining 
+    from iOS or Android smartphones without physical gamepads.
+
+ 🚀 3. STUN / TURN RELAY FAILOVER FOR STRICT FIREWALLS
+    Add Coturn / Metered TURN server fallback support. While 90% of home networks 
+    connect via P2P STUN, TURN relays guarantee 100% connectivity for players behind 
+    strict university or corporate Wi-Fi firewalls.
+
+ 🚀 4. STREAM DECK PLUGIN & WEBHOCK INTEGRATION
+    Create an Elgato Stream Deck plugin with physical buttons for:
+     - Force Pass / Skip Turn
+     - Trigger Inverted Controls Curse
+     - Start Hot Potato Blitz
+     - Trigger Confetti / Awards Modal
+
+ 🚀 5. EXPANDED BUILT-IN PARTY GAME SUITE
+    Add 3 additional built-in 60fps canvas party games:
+     - Bumper Cars Arena: Knock opponents off an shrinking neon island.
+     - Retro Runner: Side-scrolling obstacle runner where control handoffs 
+       require instant jumps.
+     - Cyber Golf: Party minigolf where players take turns putting.
+
+
+================================================================================
+6. OPERATIONAL MANUAL & STREAMER SETUP GUIDE
+================================================================================
+
+HOST SETUP INSTRUCTIONS:
+ 1. Open HotPogamer in your web browser (or dev server at http://localhost:5173).
+ 2. Enter your Gamer Tag and click "Create Host Room".
+ 3. Copy the 6-character Room Code (e.g. HOTPOG-7892) and send it to your friends.
+ 4. (Optional) Click the Settings gear icon to configure turn timing, curses, or 
+    select host game stage (Cyber Tanks, Neon Racer, or Screen Share).
+ 5. If streaming external PC games, click "Screen Share" and select your game window.
+
+PLAYER JOIN INSTRUCTIONS:
+ 1. Open the HotPogamer link on your PC or laptop.
+ 2. Enter your Gamer Tag, click "Join With Room Code", and enter the 6-character code.
+ 3. Plug in any Xbox, PlayStation, Switch Pro, or USB gamepad (or use WASD keys).
+ 4. Turn on your webcam when prompted. When control is passed to you, your camera 
+    turns on and your border turns glowing electric green!
+
+OBS STUDIO OVERLAY SETUP:
+ 1. In OBS Studio, add a new "Browser Source".
+ 2. Set the URL to: http://localhost:5173/?mode=overlay
+ 3. Set Resolution to 1920 x 1080. Check "Shutdown source when not visible".
+ 4. Position the transparent camera orbit layout over your game capture scene!
+
+--------------------------------------------------------------------------------
+END OF HOTPOGAMER CODEX MANUAL
+================================================================================
