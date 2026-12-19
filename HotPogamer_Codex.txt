@@ -4,9 +4,12 @@
 ================================================================================
 Document Title:   HotPogamer Master Architecture, Rules & Specification Manual
 App Version:      2.0.0
-Author:           Antigravity AI / Google DeepMind Engineering Team
-Target Folder:    C:\Users\BrianDixon\Documents\HotPogamer_Codex.txt
+Author:           Brian Dixon
 Generated Date:   August 13, 2026
+
+NOTE: This is the design document and includes plans. The Desktop ViGEmBus
+bridge (3.12) and some roadmap items are not built. See README.md for what
+the app does today.
 
 --------------------------------------------------------------------------------
 TABLE OF CONTENTS
@@ -69,7 +72,7 @@ HotPogamer is engineered using modern, high-performance web APIs to eliminate
 server-side input processing bottlenecks.
 
 TECHNOLOGY STACK SUMMARY:
- - UI & Logic: React 18, Vite 8, TypeScript (verbatim module syntax type-safe).
+ - UI & Logic: React 19, Vite 8, TypeScript (verbatim module syntax type-safe).
  - Styling & Animation: TailwindCSS v4, custom HSL CSS design tokens, keyframe neon 
    glow animations, glassmorphic backdrop filters.
  - Real-Time Networking: WebRTC (PeerJS engine) utilizing UDP-style DataChannels 

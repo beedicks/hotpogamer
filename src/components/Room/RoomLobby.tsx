@@ -116,7 +116,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ onHostGame, onJoinGame, ga
                 type="text"
                 value={roomCode}
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                placeholder="e.g. HOTPOG-7892"
+                placeholder="e.g. HOTPOG-K7Q2MX"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500 tracking-wider shadow-inner"
               />
             </div>

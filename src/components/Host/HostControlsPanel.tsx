@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { HostGameMode, RandomizationSettings } from '../../types';
-import { VirtualGamepadGuide } from './VirtualGamepadGuide';
 import { twitchConnector, type TwitchCommandType } from '../../utils/twitchConnector';
 import { Flame, Sliders, Zap, Monitor, Gamepad2, X, RefreshCw, Users, HelpCircle, Radio, Sparkles } from 'lucide-react';
 
@@ -19,7 +18,7 @@ export const HostControlsPanel: React.FC<HostControlsPanelProps> = ({
   onUpdateGameMode,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'randomization' | 'modifiers' | 'twitch' | 'desktop'>('randomization');
+  const [activeTab, setActiveTab] = useState<'randomization' | 'modifiers' | 'twitch'>('randomization');
 
   const loadPreset = (preset: 'anarchy' | 'tournament' | 'chaos-curses') => {
     if (preset === 'anarchy') {
@@ -112,7 +111,7 @@ export const HostControlsPanel: React.FC<HostControlsPanelProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-4 px-6 pt-3 bg-slate-950/60 border-b border-slate-800/80 gap-2">
+        <div className="grid grid-cols-3 px-6 pt-3 bg-slate-950/60 border-b border-slate-800/80 gap-2">
           <button
             onClick={() => setActiveTab('randomization')}
             className={`py-2 text-xs font-bold rounded-t-xl uppercase tracking-wider transition-all border-b-2 ${
@@ -142,16 +141,6 @@ export const HostControlsPanel: React.FC<HostControlsPanelProps> = ({
             }`}
           >
             TWITCH CROWD CHAOS
-          </button>
-          <button
-            onClick={() => setActiveTab('desktop')}
-            className={`py-2 text-xs font-bold rounded-t-xl uppercase tracking-wider transition-all border-b-2 ${
-              activeTab === 'desktop'
-                ? 'border-amber-400 text-amber-300 bg-slate-900'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            DESKTOP BRIDGE
           </button>
         </div>
 
@@ -520,7 +509,6 @@ export const HostControlsPanel: React.FC<HostControlsPanelProps> = ({
             </div>
           )}
 
-          {activeTab === 'desktop' && <VirtualGamepadGuide />}
         </div>
 
         <div className="px-6 py-4 bg-slate-950 border-t border-slate-800 flex items-center justify-end">

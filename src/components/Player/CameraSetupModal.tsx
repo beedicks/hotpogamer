@@ -16,6 +16,9 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
   const [stream, setStream] = useState<MediaStream | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  // Set once the stream is handed to the app, so unmounting the modal
+  // doesn't switch off the camera the player just confirmed.
+  const handedOffRef = useRef(false);
 
   useEffect(() => {
     async function getDevices() {
@@ -43,6 +46,7 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
 
   useEffect(() => {
     let activeStream: MediaStream | null = null;
+    let cancelled = false;
 
     async function startPreview() {
       if (!cameraEnabled && !micEnabled) {
@@ -52,10 +56,17 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
       }
 
       try {
-        activeStream = await navigator.mediaDevices.getUserMedia({
+        const newStream = await navigator.mediaDevices.getUserMedia({
           video: cameraEnabled ? (selectedVideoId ? { deviceId: { exact: selectedVideoId } } : true) : false,
           audio: micEnabled ? (selectedAudioId ? { deviceId: { exact: selectedAudioId } } : true) : false,
         });
+        // The settings changed (or the modal closed) while we waited for
+        // permission: release this camera instead of leaving it running.
+        if (cancelled) {
+          newStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        activeStream = newStream;
 
         setStream(activeStream);
         if (videoRef.current) {
@@ -69,13 +80,15 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
     startPreview();
 
     return () => {
-      if (activeStream) {
+      cancelled = true;
+      if (activeStream && !handedOffRef.current) {
         activeStream.getTracks().forEach((t) => t.stop());
       }
     };
   }, [selectedVideoId, selectedAudioId, cameraEnabled, micEnabled]);
 
   const handleSave = () => {
+    handedOffRef.current = true;
     onConfirm(stream, cameraEnabled, micEnabled);
   };
 

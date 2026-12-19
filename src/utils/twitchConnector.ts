@@ -18,8 +18,14 @@ class TwitchConnector {
   }
 
   public connect(channel: string) {
-    if (!channel || channel.trim() === '') return;
-    this.channelName = channel.trim().toLowerCase();
+    const name = (channel || '').trim().toLowerCase().replace(/^#/, '');
+    // Twitch logins are letters, digits or underscores. Anything else is
+    // rejected so it can't be smuggled into the IRC commands below.
+    if (!/^[a-z0-9_]{3,25}$/.test(name)) {
+      console.warn('Twitch Chat Connector: invalid channel name');
+      return;
+    }
+    this.channelName = name;
 
     if (this.ws) {
       this.ws.close();
@@ -37,16 +43,15 @@ class TwitchConnector {
       };
 
       this.ws.onmessage = (event) => {
-        const message = event.data as string;
-
-        // Respond to IRC PING
-        if (message.startsWith('PING')) {
-          this.ws?.send('PONG :tmi.twitch.tv');
-          return;
-        }
-
-        if (message.includes('PRIVMSG')) {
-          this.parseChatMessage(message);
+        // One frame can carry several IRC lines; handle each of them.
+        const lines = String(event.data).split('\r\n');
+        for (const message of lines) {
+          if (!message) continue;
+          if (message.startsWith('PING')) {
+            this.ws?.send('PONG :tmi.twitch.tv');
+          } else if (message.includes('PRIVMSG')) {
+            this.parseChatMessage(message);
+          }
         }
       };
 

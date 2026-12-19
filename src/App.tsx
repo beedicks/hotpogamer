@@ -42,6 +42,8 @@ const DEFAULT_SETTINGS: RandomizationSettings = {
   },
 };
 
+const playerColors = ['#00ff88', '#ff0055', '#00e5ff', '#ffb700', '#a855f7', '#ff5722', '#ec4899', '#3b82f6'];
+
 export function App() {
   const [inRoom, setInRoom] = useState<boolean>(false);
   const [isHost, setIsHost] = useState<boolean>(false);
@@ -72,13 +74,30 @@ export function App() {
 
   const isOBSOverlayMode = new URLSearchParams(window.location.search).get('mode') === 'overlay';
 
-  const playerColors = ['#00ff88', '#ff0055', '#00e5ff', '#ffb700', '#a855f7', '#ff5722', '#ec4899', '#3b82f6'];
+
+  const makeRoomSuffix = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+  };
 
   const handleHostGame = async (name: string) => {
     setIsHost(true);
 
-    const generatedCode = `HOTPOG-${Math.floor(1000 + Math.random() * 9000)}`;
-    const myId = await webrtcManager.initialize(generatedCode);
+    // Six random letters/digits (no look-alikes like 0/O or 1/I). Retry if
+    // the code happens to be in use already on the connection server.
+    let myId = '';
+    for (let attempt = 0; attempt < 4 && !myId; attempt++) {
+      try {
+        myId = await webrtcManager.initialize(`HOTPOG-${makeRoomSuffix()}`);
+      } catch {
+        if (attempt === 3) {
+          setIsHost(false);
+          alert('Could not reach the connection server. Check your internet connection and try again.');
+          return;
+        }
+      }
+    }
     setLocalPeerId(myId);
     setRoomId(myId);
 
@@ -113,7 +132,13 @@ export function App() {
   const handleJoinGame = async (name: string, roomCode: string) => {
     setIsHost(false);
 
-    const myId = await webrtcManager.initialize();
+    let myId: string;
+    try {
+      myId = await webrtcManager.initialize();
+    } catch {
+      alert('Could not reach the connection server. Check your internet connection and try again.');
+      return;
+    }
     setLocalPeerId(myId);
     setRoomId(roomCode);
 
@@ -149,7 +174,9 @@ export function App() {
       });
 
       setInRoom(true);
-    } catch (e) {
+    } catch {
+      gamepadManager.stopPolling();
+      webrtcManager.disconnect();
       alert('Could not connect to Host room. Please check the code and try again.');
     }
   };
@@ -274,8 +301,28 @@ export function App() {
     webrtcManager.setOnMessage((msg: NetworkMessage) => {
       if (isHost) {
         if (msg.type === 'JOIN_REQUEST') {
-          const newPlayer: Player = msg.payload;
+          // Rebuild the player from the request instead of trusting it whole:
+          // the id comes from the real connection, nobody else can claim host.
+          const req = (msg.payload && typeof msg.payload === 'object') ? msg.payload : {};
+          const newPlayer: Player = {
+            id: msg.senderId,
+            name: (typeof req.name === 'string' && req.name.trim() ? req.name.trim() : 'Player').slice(0, 16),
+            avatarSeed: typeof req.avatarSeed === 'string' ? req.avatarSeed.slice(0, 32) : msg.senderId,
+            isHost: false,
+            hasCamera: !!req.hasCamera,
+            cameraEnabled: !!req.cameraEnabled,
+            micEnabled: !!req.micEnabled,
+            ping: Number.isFinite(req.ping) ? req.ping : 0,
+            controllerConnected: !!req.controllerConnected,
+            controllerType: ['xbox', 'playstation', 'switch', 'generic', 'keyboard'].includes(req.controllerType) ? req.controllerType : 'keyboard',
+            color: playerColors.includes(req.color) ? req.color : playerColors[1],
+            joinedAt: Date.now(),
+            totalControlTime: 0,
+            turnCount: 0,
+            clutchPoints: 0,
+          };
           setPlayers((prev) => {
+            if (!prev.some((p) => p.id === newPlayer.id) && prev.length >= 32) return prev;
             const updated = [...prev.filter((p) => p.id !== newPlayer.id), newPlayer];
             webrtcManager.broadcast({
               type: 'ROOM_STATE_UPDATE',
@@ -301,7 +348,9 @@ export function App() {
           }
         }
       } else {
+        if (msg.senderId !== roomId) return;
         if (msg.type === 'ROOM_STATE_UPDATE') {
+          if (!msg.payload || !Array.isArray(msg.payload.players)) return;
           setPlayers(msg.payload.players);
           setActivePlayerId(msg.payload.activePlayerId);
           setCopilotPlayerId(msg.payload.copilotPlayerId);
@@ -335,7 +384,11 @@ export function App() {
     webrtcManager.setOnPeerDisconnect((peerId) => {
       setPlayers((prev) => prev.filter((p) => p.id !== peerId));
     });
-  }, [isHost, localPeerId, activePlayerId, copilotPlayerId, activeCurse, settings, gameMode, copilotInput]);
+  }, [isHost, localPeerId, roomId, activePlayerId, copilotPlayerId, activeCurse, settings, gameMode, copilotInput]);
+
+  useEffect(() => {
+    webrtcManager.setKnownPeers(players.map((p) => p.id));
+  }, [players]);
 
   const handleConfirmCamera = (stream: MediaStream | null) => {
     setLocalStream(stream);

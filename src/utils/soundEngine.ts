@@ -119,7 +119,7 @@ class SoundEngine {
             weakMagnitude: 0.8,
             strongMagnitude: 0.9,
           });
-        } catch (e) {
+        } catch {
           // Ignore unsupported gamepad rumble implementations
         }
       }

@@ -1,13 +1,14 @@
 {
   "name": "hotpogamer",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "npm run lint && npm run build"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",
@@ -27,5 +28,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.2.0"
-  }
+  },
+  "license": "MIT",
+  "description": "Browser pass-the-controller party game: control jumps between remote players at secret random times."
 }
