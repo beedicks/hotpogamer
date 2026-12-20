@@ -8,7 +8,7 @@ Built with React, TypeScript and Vite. Players connect peer-to-peer over WebRTC 
 
 ## Features
 
-- **Rooms for 2–32 players.** The host shares a code like `HOTPOG-K7Q2MX` and players join from their own browsers.
+- **Rooms designed for 2–32 players** (large rooms haven't been load-tested yet). The host shares a code like `HOTPOG-K7Q2MX` and players join from their own browsers.
 - **Secret turn timer** with Anarchy mode, which picks a random player for a random duration.
 - **Curses** the host can switch on: inverted controls, Tag Team (two players share the controller), Mystery Driver (the camera hides who's driving) and Hot Potato Blitz (very short turns).
 - **Two built-in games:** Cyber Tanks and Neon Racer.
