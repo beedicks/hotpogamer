@@ -21,10 +21,14 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
   const handedOffRef = useRef(false);
 
   useEffect(() => {
+    let disposed = false;
     async function getDevices() {
+      let tempStream: MediaStream | null = null;
       try {
-        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }).catch(() => null);
+        tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }).catch(() => null);
+        if (disposed) return;
         const devices = await navigator.mediaDevices.enumerateDevices();
+        if (disposed) return;
         const vDevs = devices.filter((d) => d.kind === 'videoinput');
         const aDevs = devices.filter((d) => d.kind === 'audioinput');
 
@@ -33,15 +37,14 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
 
         if (vDevs.length > 0) setSelectedVideoId(vDevs[0].deviceId);
         if (aDevs.length > 0) setSelectedAudioId(aDevs[0].deviceId);
-
-        if (tempStream) {
-          tempStream.getTracks().forEach((t) => t.stop());
-        }
       } catch (e) {
         console.warn('Camera device enumeration notice:', e);
+      } finally {
+        tempStream?.getTracks().forEach((t) => t.stop());
       }
     }
     getDevices();
+    return () => { disposed = true; };
   }, []);
 
   useEffect(() => {
@@ -49,11 +52,10 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
     let cancelled = false;
 
     async function startPreview() {
-      if (!cameraEnabled && !micEnabled) {
-        if (stream) stream.getTracks().forEach((t) => t.stop());
-        setStream(null);
-        return;
-      }
+      // The previous effect owns and releases its stream during cleanup.
+      setStream(null);
+      if (videoRef.current) videoRef.current.srcObject = null;
+      if (!cameraEnabled && !micEnabled) return;
 
       try {
         const newStream = await navigator.mediaDevices.getUserMedia({
@@ -180,6 +182,7 @@ export const CameraSetupModal: React.FC<CameraSetupModalProps> = ({ onConfirm, o
         </div>
 
         <button
+          disabled={(cameraEnabled || micEnabled) && !stream}
           onClick={handleSave}
           className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black rounded-xl hover:brightness-110 transition-all text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2"
         >

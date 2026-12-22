@@ -15,6 +15,9 @@ class TwitchConnector {
 
   public setOnCommand(callback: (event: TwitchCommandEvent) => void) {
     this.onCommandCallback = callback;
+    return () => {
+      if (this.onCommandCallback === callback) this.onCommandCallback = null;
+    };
   }
 
   public connect(channel: string) {

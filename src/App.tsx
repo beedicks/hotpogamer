@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import type { Player, GamepadInputPacket, RandomizationSettings, HostGameMode, NetworkMessage, ActiveCurse } from './types';
 import { webrtcManager } from './utils/webrtcManager';
 import { gamepadManager } from './utils/gamepadManager';
@@ -181,12 +181,12 @@ export function App() {
     }
   };
 
-  const startNextTurn = (
+  const startNextTurn = useCallback(function startNextTurn(
     currentPlayers: Player[],
     currentSettings: RandomizationSettings,
     lastPlayerId: string | null,
     forcedCurse?: ActiveCurse
-  ) => {
+  ) {
     if (currentPlayers.length === 0) return;
 
     let candidatePlayers = currentPlayers;
@@ -237,7 +237,7 @@ export function App() {
 
     webrtcManager.broadcast({
       type: 'TURN_SWITCH',
-      senderId: localPeerId,
+      senderId: currentPlayers.find(p => p.isHost)?.id || localPeerId,
       payload: {
         activePlayerId: nextPlayer.id,
         copilotPlayerId: coPilotId,
@@ -264,10 +264,10 @@ export function App() {
         return next;
       });
     }, 1000);
-  };
+  }, [localPeerId]);
 
   useEffect(() => {
-    twitchConnector.setOnCommand((evt: TwitchCommandEvent) => {
+    return twitchConnector.setOnCommand((evt: TwitchCommandEvent) => {
       if (!isHost) return;
       if (evt.command === 'curse' || evt.command === 'invert') {
         startNextTurn(players, settings, activePlayerId, 'inverted');
@@ -275,7 +275,7 @@ export function App() {
         startNextTurn(players, settings, activePlayerId);
       }
     });
-  }, [isHost, players, settings, activePlayerId]);
+  }, [isHost, players, settings, activePlayerId, startNextTurn]);
 
   useEffect(() => {
     gamepadManager.setOnInput((rawPacket) => {
@@ -391,6 +391,9 @@ export function App() {
   }, [players]);
 
   const handleConfirmCamera = (stream: MediaStream | null) => {
+    if (localStream && localStream !== stream) {
+      localStream.getTracks().forEach(track => track.stop());
+    }
     setLocalStream(stream);
     setShowCameraModal(false);
 
